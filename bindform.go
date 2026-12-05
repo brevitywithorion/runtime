@@ -325,8 +325,11 @@ func indexedElementsCount(form map[string][]string, files map[string][]*multipar
 	for k := range form {
 		if strings.HasPrefix(k, name) {
 			str := strings.TrimPrefix(k, name)
-			str = str[:strings.Index(str, "]")]
-			if idx, err := strconv.Atoi(str); err == nil {
+			end := strings.Index(str, "]")
+			if end < 0 {
+				continue
+			}
+			if idx, err := strconv.Atoi(str[:end]); err == nil {
 				if idx > maxIndex {
 					maxIndex = idx
 				}
@@ -336,8 +339,11 @@ func indexedElementsCount(form map[string][]string, files map[string][]*multipar
 	for k := range files {
 		if strings.HasPrefix(k, name) {
 			str := strings.TrimPrefix(k, name)
-			str = str[:strings.Index(str, "]")]
-			if idx, err := strconv.Atoi(str); err == nil {
+			end := strings.Index(str, "]")
+			if end < 0 {
+				continue
+			}
+			if idx, err := strconv.Atoi(str[:end]); err == nil {
 				if idx > maxIndex {
 					maxIndex = idx
 				}
@@ -366,7 +372,11 @@ func bindAdditionalProperties(additionalProperties reflect.Value, parentStruct r
 	for k := range form {
 		if strings.HasPrefix(k, name+"[") {
 			key := strings.TrimPrefix(k, name+"[")
-			key = key[:strings.Index(key, "]")]
+			end := strings.Index(key, "]")
+			if end < 0 {
+				continue
+			}
+			key = key[:end]
 			if _, ok := fieldsSet[key]; ok {
 				continue
 			}
@@ -382,7 +392,11 @@ func bindAdditionalProperties(additionalProperties reflect.Value, parentStruct r
 	for k := range files {
 		if strings.HasPrefix(k, name+"[") {
 			key := strings.TrimPrefix(k, name+"[")
-			key = key[:strings.Index(key, "]")]
+			end := strings.Index(key, "]")
+			if end < 0 {
+				continue
+			}
+			key = key[:end]
 			if _, ok := fieldsSet[key]; ok {
 				continue
 			}

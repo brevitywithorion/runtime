@@ -732,3 +732,47 @@ func TestFormTagPreferredOverJSONTag(t *testing.T) {
 	want.FormSkipped = ""
 	assert.Equal(t, want, dst)
 }
+
+func TestBindFormUnclosedBracketKeys(t *testing.T) {
+	type object struct {
+		Name                 string            `json:"name"`
+		AdditionalProperties map[string]string `json:"-"`
+	}
+	type body struct {
+		Topic []string `json:"topic"`
+		Obj   object   `json:"obj"`
+	}
+
+	t.Run("form values", func(t *testing.T) {
+		var got body
+		form := url.Values{
+			"topic[":     {"ignored"},
+			"topic[0]":   {"a"},
+			"obj[":       {"ignored"},
+			"obj[name]":  {"n"},
+			"obj[extra]": {"x"},
+		}
+		require.NotPanics(t, func() {
+			require.NoError(t, BindForm(&got, form, nil, nil))
+		})
+		assert.Equal(t, []string{"a"}, got.Topic)
+		assert.Equal(t, "n", got.Obj.Name)
+		assert.Equal(t, map[string]string{"extra": "x"}, got.Obj.AdditionalProperties)
+	})
+
+	t.Run("files", func(t *testing.T) {
+		var got struct {
+			Files []types.File `json:"files"`
+			Obj   object       `json:"obj"`
+		}
+		files := map[string][]*multipart.FileHeader{
+			"files[": {{Filename: "a.txt"}},
+			"obj[":   {{Filename: "b.txt"}},
+		}
+		require.NotPanics(t, func() {
+			require.NoError(t, BindForm(&got, nil, files, nil))
+		})
+		assert.Empty(t, got.Files)
+		assert.Empty(t, got.Obj.AdditionalProperties)
+	})
+}
